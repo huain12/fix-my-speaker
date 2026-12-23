@@ -1,0 +1,48 @@
+name: Fix default frequencies
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update only default frequency values
+        run: |
+          set -e
+          apply() {
+            file="$1"; val="$2"
+            echo "== $file -> $val =="
+            echo -n "Adsterra refs before: "; grep -c 'highperformanceformat.com' "$file" || true
+            if grep -q 'id="freqDisplay">165 Hz' "$file"; then
+              sed -i "s/id=\"freqDisplay\">165 Hz/id=\"freqDisplay\">$val Hz/" "$file"
+              sed -i "s/\(id=\"freq\"[^>]*value=\"\)165\"/\1$val\"/" "$file"
+              sed -i "s/\(id=\"freqNum\"[^>]*value=\"\)165\"/\1$val\"/" "$file"
+              grep -q "id=\"freqDisplay\">$val Hz" "$file"
+              grep -q "id=\"freq\"[^>]*value=\"$val\"" "$file"
+              grep -q "id=\"freqNum\"[^>]*value=\"$val\"" "$file"
+              echo "updated"
+            else
+              echo "no 165 freqDisplay; skipping"
+            fi
+            grep -o 'id="freqDisplay">[^<]*' "$file" || echo "no freqDisplay"
+            grep -o 'id="freq"[^>]*' "$file" || true
+            grep -o 'id="freqNum"[^>]*' "$file" || true
+            echo -n "Adsterra refs after: "; grep -c 'highperformanceformat.com' "$file" || true
+          }
+          apply water-eject/index.html 150
+          apply bass-test/index.html 80
+          apply frequency-generator/index.html 440
+          apply headphone-test/index.html 440
+          apply speaker-test/index.html 440
+          apply left-right-test/index.html 440
+          git diff
+      - name: Commit and remove this workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/fix-defaults.yml
+          git add water-eject/index.html bass-test/index.html frequency-generator/index.html headphone-test/index.html speaker-test/index.html left-right-test/index.html
+          git diff --cached --stat
+          git commit -m "Set distinct default frequencies per tool"
+          git push
