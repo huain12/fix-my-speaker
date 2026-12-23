@@ -30,13 +30,13 @@
 
 <div class="card" id="tool">
 <canvas class="wave" id="wave" data-mode="wave" aria-label="Audio waveform visualization"></canvas>
-<p><span class="big" id="freqDisplay">165 Hz</span> &nbsp; <span class="status" id="status">Ready. Press Start — sound only plays after your click.</span></p>
+<p><span class="big" id="freqDisplay">440 Hz</span> &nbsp; <span class="status" id="status">Ready. Press Start — sound only plays after your click.</span></p>
 <p>Time left: <strong id="countdown">0:30</strong></p>
 <progress id="progress" max="30" value="0"></progress>
 <div class="controls"><button type="button" class="preset" data-freq="100">100 Hz</button><button type="button" class="preset" data-freq="150">150 Hz</button><button type="button" class="preset active" data-freq="165">165 Hz</button><button type="button" class="preset" data-freq="180">180 Hz</button><button type="button" class="preset" data-freq="200">200 Hz</button><button type="button" class="preset" data-freq="250">250 Hz</button><button type="button" class="preset" data-freq="300">300 Hz</button><button type="button" class="preset" data-freq="500">500 Hz</button></div>
 <div class="controls">
-<label>Frequency <input type="range" id="freq" min="20" max="2000" value="165"></label>
-<input type="number" id="freqNum" min="20" max="20000" value="165" aria-label="Custom frequency in Hz">
+<label>Frequency <input type="range" id="freq" min="20" max="2000" value="440"></label>
+<input type="number" id="freqNum" min="20" max="20000" value="440" aria-label="Custom frequency in Hz">
 <label>Volume <input type="range" id="volume" min="0" max="0.6" step="0.01" value="0.15"></label>
 <label>Duration <select id="duration"><option value="10">10 seconds</option><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="60">60 seconds</option><option value="custom">Custom</option></select></label>
 <input type="number" id="customDur" min="1" max="600" value="45" aria-label="Custom duration in seconds">
