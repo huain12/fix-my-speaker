@@ -15,6 +15,7 @@ jobs:
           pop='<!-- Adsterra Popunder_1 (unit 32898928) -->\n<script data-cfasync="false" src="https://abscloud.org/1/fd4664c3eddba4a34bbea98b428331d5"></script>\n'
           social_hash='88e8881042755d8248bdf68f71172ccb'
           social_old='<script src="https://bauval.org/14/88e8881042755d8248bdf68f71172ccb"></script>'
+          social_old2="<script src='https://bauval.org/14/88e8881042755d8248bdf68f71172ccb'></script>"
           social_new='<script data-cfasync="false" src="https://bauval.org/14/88e8881042755d8248bdf68f71172ccb"></script>'
           changed=[]
           pages=[]
@@ -25,11 +26,12 @@ jobs:
               assert '</head>' in s, p
               if pop_hash not in s:
                   s=s.replace('</head>', pop+'</head>', 1)
-              s=s.replace(social_old, social_new)
+              s=s.replace(social_old, social_new).replace(social_old2, social_new)
               if social_hash not in s and '</body>' in s:
                   s=s.replace('</body>', '<!-- Adsterra SocialBar_1 (unit 32898930) -->\n'+social_new+'\n</body>', 1)
               assert s.count(pop_hash)==1, (p, s.count(pop_hash))
-              print(p, 'popunder', s.count(pop_hash), 'social', s.count(social_hash), 'banner_wraps', s.count('adsterra-wrap'))
+              assert s.count(social_new)==1, (p, s.count(social_new))
+              print(p, 'popunder', s.count(pop_hash), 'social_exact', s.count(social_new), 'banner_wraps', s.count('adsterra-wrap'))
               pages.append(str(p))
               if s!=orig:
                   p.write_text(s); changed.append(str(p))
@@ -42,5 +44,5 @@ jobs:
           git config user.email actions@github.com
           git add -- '*.html'
           git diff --cached --stat
-          git commit -m 'Add Adsterra Popunder_1 to all pages, verify Social Bar'
+          git commit -m 'Align Social Bar tag with Adsterra dashboard code'
           git push
