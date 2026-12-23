@@ -1,0 +1,32 @@
+name: Extra Adsterra placements
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ads2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - << 'PY'
+          import pathlib,re
+          def code(k,w,h): return f"<script type='text/javascript'>atOptions={{'key':'{k}','format':'iframe','height':{h},'width':{w},'params':{{}}}};</script><script type='text/javascript' src='https://www.highperformanceformat.com/{k}/invoke.js'></script>"
+          def wrap(c,l): return f"<!-- Adsterra {l} --><div class='adsterra-wrap adsterra-extra' style='display:flex;justify-content:center;margin:18px auto;max-width:100%;overflow:hidden'>{c}</div>"
+          mid=wrap(code('be7ffe4332e1e87ba5976d1004d75a06',300,250),'300x250 below tool')
+          bet=wrap(code('73de99ec7568f3a08118aeb1ed71efd3',468,60),'468x60 between sections')
+          for p in pathlib.Path('.').rglob('*.html'):
+              if '.github' in p.parts: continue
+              t=p.read_text(errors='ignore'); o=t
+              t=re.sub(r'<div class="adslot"[^>]*>.*?</div>',mid,t,flags=re.S)
+              if '300x250 below tool' not in t:
+                  m=re.search(r'<h2[^>]*>(About|Related tools|Popular audio tools)',t)
+                  if m: t=t[:m.start()]+mid+t[m.start():]
+              if '468x60 between sections' not in t:
+                  m=re.search(r'<h2[^>]*>(Frequently asked questions|FAQ|Related tools)',t)
+                  if m: t=t[:m.start()]+bet+t[m.start():]
+              if t!=o: p.write_text(t); print(p)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A; git commit -m 'Add extra Adsterra 300x250 and 468x60 placements'; git push
