@@ -1,0 +1,52 @@
+name: Add Adsterra ads
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ads:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inject Adsterra banners and Social Bar
+        run: |
+          python3 - << 'PY'
+          import pathlib, re
+          K={'728':('6755d3ffc65410494851128eed08e20b',728,90),'300':('be7ffe4332e1e87ba5976d1004d75a06',300,250),'320':('d90710f9bdbdefa067ce5533aef09953',320,50),'468':('73de99ec7568f3a08118aeb1ed71efd3',468,60)}
+          def code(s):
+              k,w,h=K[s]
+              return f"<script type='text/javascript'>atOptions={{'key':'{k}','format':'iframe','height':{h},'width':{w},'params':{{}}}};</script><script type='text/javascript' src='https://www.highperformanceformat.com/{k}/invoke.js'></script>"
+          def wrap(inner,label):
+              return f"<!-- Adsterra {label} --><div class='adsterra-wrap' style='display:flex;justify-content:center;align-items:center;margin:18px auto;max-width:100%;overflow:hidden;text-align:center'>{inner}</div>"
+          def resp(big,small,bp,label):
+              b=code(big).replace('</script>','<\\/script>')
+              s=code(small).replace('</script>','<\\/script>')
+              return wrap(f"<script>document.write(window.innerWidth>={bp}?\"{b}\":\"{s}\");</script>",label)
+          top=resp('728','320',760,'top 728x90 unit 32898931 / 320x50 unit 32919263')
+          mid=wrap(code('300'),'300x250 unit 32898933')
+          between=resp('468','320',500,'468x60 unit 32919039 / 320x50')
+          bottom=wrap(code('320'),'320x50 unit 32919263 above footer')
+          social="<!-- Adsterra Social Bar unit 32898930 --><script src='https://bauval.org/14/88e8881042755d8248bdf68f71172ccb'></script>"
+          for p in pathlib.Path('.').rglob('*.html'):
+              if '.github' in p.parts: continue
+              t=p.read_text(errors='ignore')
+              if 'adsterra-wrap' in t: continue
+              t=re.sub(r'<script[^>]*(monetag|quge5|nap5k)[^>]*>.*?</script>','',t,flags=re.I|re.S)
+              if '</header>' in t: t=t.replace('</header>','</header>'+top,1)
+              else: t=re.sub(r'(<body[^>]*>)',r'\1'+top,t,count=1)
+              secs=list(re.finditer(r'<section[ >]',t))
+              if len(secs)>=2:
+                  i=secs[1].start(); t=t[:i]+mid+t[i:]
+                  secs=list(re.finditer(r'<section[ >]',t))
+                  if len(secs)>=3:
+                      i=secs[-1].start(); t=t[:i]+between+t[i:]
+              if '<footer' in t: t=t.replace('<footer',bottom+'<footer',1)
+              t=t.replace('</body>',social+'</body>',1) if '</body>' in t else t+social
+              p.write_text(t); print('ads',p)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --stat
+          git commit -m 'Add Adsterra banners and Social Bar (no Monetag, no popunder)'
+          git push
