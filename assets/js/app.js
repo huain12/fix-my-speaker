@@ -73,7 +73,7 @@ function startTone(opts){
   osc.connect(makeGain(opts.pan));osc.start();
   playing=true;paused=false;setStatus('Playing '+Math.round(f)+' Hz…');draw();startTimer();updateUI();
   if(opts.pulse){var on=true;pulseInt=setInterval(function(){if(!gain||paused)return;on=!on;gain.gain.linearRampToValueAtTime(on?vol():0.0001,ctx.currentTime+0.15);},600);}
-  if(opts.sweep){var end=opts.sweepEnd||1000;osc.frequency.linearRampToValueAtTime(end,ctx.currentTime+dur());}
+  if(opts.sweep){var end=opts.sweepEnd||1000;osc.frequency.setValueAtTime(Math.max(20,osc.frequency.value),ctx.currentTime);osc.frequency.exponentialRampToValueAtTime(Math.max(20,end),ctx.currentTime+dur());}
 }
 function startNoise(pink){
   if(playing){stopAll('Restarting…');setTimeout(function(){startNoise(pink);},320);return;}
