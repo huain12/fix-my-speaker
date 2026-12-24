@@ -1,0 +1,46 @@
+name: Deploy Ads Heavy
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract ads-heavy zip preserving verification
+        env:
+          ZIP: fix-my-speaker-ads-heavy.zip
+        run: |
+          set -e
+          test -f "$ZIP"
+          mkdir -p /tmp/keep /tmp/new
+          cp -r .github /tmp/keep/
+          for f in google*.html BingSiteAuth.xml CNAME .nojekyll ads.js ads.txt; do [ -e "$f" ] && cp "$f" /tmp/keep/ || true; done
+          unzip -q "$ZIP" -d /tmp/new
+          SRC=/tmp/new
+          if [ ! -f "$SRC/index.html" ]; then inner=$(find "$SRC" -mindepth 2 -maxdepth 3 -name index.html | head -n1); [ -n "$inner" ] && SRC=$(dirname "$inner"); fi
+          echo "SRC=$SRC"; ls -la "$SRC" | head -50
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$SRC"/. .
+          rm -f "$ZIP"
+          rm -rf .github; cp -r /tmp/keep/.github .
+          for f in /tmp/keep/google*.html /tmp/keep/BingSiteAuth.xml /tmp/keep/CNAME; do [ -e "$f" ] && cp "$f" . || true; done
+          for f in .nojekyll ads.js ads.txt; do [ -e "$f" ] || { [ -e "/tmp/keep/$f" ] && cp "/tmp/keep/$f" . || true; }; done
+          python3 - <<'PY'
+          import pathlib,re
+          ga='<script async src="https://www.googletagmanager.com/gtag/js?id=G-EQZFM4MF0B"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag(\'js\',new Date());gtag(\'config\',\'G-EQZFM4MF0B\');</script>'
+          for p in pathlib.Path('.').rglob('*.html'):
+           if p.name.startswith('google'): continue
+           t=p.read_text(errors='ignore')
+           if 'G-EQZFM4MF0B' not in t and '</head>' in t.lower():
+            p.write_text(re.sub(r'</head>',ga+'</head>',t,count=1,flags=re.I))
+          PY
+          ls -la
+          echo '--- ads markers ---'
+          grep -R -i -l -E 'adsbygoogle|googlesyndication|adsterra|propeller|effectivegate|highperformanceformat|onclickads|popads|monetag|ad-container|adsby|doubleclick' --include='*.html' --include='*.js' . | head -50 || true
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --stat | tail -20
+          git commit -m 'Deploy ads-heavy (preserve verification)' || echo 'no changes'
+          git push
