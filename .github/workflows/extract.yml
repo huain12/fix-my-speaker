@@ -11,15 +11,19 @@ jobs:
       - name: Extract zip to repo root and commit
         run: |
           mkdir -p _raw
-          unzip -o fix-my-speaker.zip -d _raw
+          zip=$(ls fix-my-speaker-seo.zip fix-my-speaker.zip 2>/dev/null | head -1)
+          if [ -z "$zip" ]; then echo 'site zip not found'; exit 1; fi
+          echo "Zip: $zip"
+          unzip -o "$zip" -d _raw
           index=$(find _raw -name index.html -printf '%d %p\n' | sort -n | head -1 | cut -d' ' -f2-)
           if [ -z "$index" ]; then echo 'index.html not found in zip'; exit 1; fi
           src=$(dirname "$index")
           echo "Source dir: $src"
           cp -a "$src"/. .
-          rm -rf _raw fix-my-speaker.zip
+          rm -rf _raw "$zip"
           ls -la
           test -f index.html
+          test -f google23948f65908bc3e6.html
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
