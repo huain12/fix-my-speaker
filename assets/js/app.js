@@ -15,7 +15,7 @@ if(search){search.addEventListener('input',function(){var q=search.value.toLower
 // ---- Audio engine (single session, no overlap) ----
 var AC=window.AudioContext||window.webkitAudioContext;
 var ctx=null,osc=null,gain=null,analyser=null,noiseSrc=null,panner=null;
-var playing=false,paused=false,timer=null,remain=0,total=0,raf=null,pulseInt=null,sweepNodes=null;
+var playing=false,paused=false,timer=null,remain=0,total=0,raf=null,pulseInt=null,sweepNodes=null,seqGen=0,seqTimeout=null,drawing=false;
 function $(id){return document.getElementById(id);}
 function setStatus(t){var s=$('status');if(s)s.textContent=t;}
 function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
@@ -24,7 +24,7 @@ function vol(){var v=$('volume');return v?Math.min(0.6,parseFloat(v.value)):0.15
 function freq(){var f=$('freqNum');if(f&&f.value)return Math.min(20000,Math.max(20,parseFloat(f.value)||165));var r=$('freq');return r?parseFloat(r.value):165;}
 function dur(){var d=$('duration');if(!d)return 30;if(d.value==='custom'){var c=$('customDur');return Math.min(600,Math.max(1,parseFloat(c&&c.value)||30));}return parseFloat(d.value)||30;}
 function draw(){
-  var cv=$('wave');if(!cv||!analyser)return;var g=cv.getContext('2d');
+  if(drawing)return;var cv=$('wave');if(!cv||!analyser)return;drawing=true;var g=cv.getContext('2d');
   function frame(){raf=requestAnimationFrame(frame);var w=cv.width=cv.offsetWidth*2,h=cv.height=280;g.fillStyle='#03060f';g.fillRect(0,0,w,h);
     var mode=cv.getAttribute('data-mode')||'wave';
     if(mode==='spectrum'){var fd=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(fd);var bars=64,bw=w/bars;for(var i=0;i<bars;i++){var v=fd[Math.floor(i*fd.length/bars/2)]/255;var bh=v*h;var gr=g.createLinearGradient(0,h,0,h-bh);gr.addColorStop(0,'#1e90ff');gr.addColorStop(1,'#8b5cff');g.fillStyle=gr;g.fillRect(i*bw+2,h-bh,bw-4,bh);}}
@@ -32,6 +32,7 @@ function draw(){
   }frame();
 }
 function cleanup(){
+  seqGen++;if(seqTimeout)clearTimeout(seqTimeout);seqTimeout=null;drawing=false;
   if(timer)clearInterval(timer);timer=null;
   if(pulseInt)clearInterval(pulseInt);pulseInt=null;
   if(raf)cancelAnimationFrame(raf);raf=null;
@@ -42,6 +43,7 @@ function cleanup(){
   playing=false;paused=false;
 }
 function stopAll(msg){
+  seqGen++;if(seqTimeout)clearTimeout(seqTimeout);seqTimeout=null;
   if(gain&&ctx){var t=ctx.currentTime;try{gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(0.0001,t+0.25);}catch(e){}}
   setTimeout(cleanup,280);
   setStatus(msg||'Stopped.');updateUI();
@@ -90,16 +92,31 @@ function startNoise(pink){
 function sequence(list){
   if(playing){stopAll();setTimeout(function(){sequence(list);},320);return;}
   if(!ensureCtx())return;
-  var i=0;
+  var gen=++seqGen,i=0;
+  total=list.reduce(function(a,x){return a+(x.ms||2000)/1000;},0);remain=total;
+  if(timer)clearInterval(timer);
+  timer=setInterval(function(){if(paused||gen!==seqGen)return;remain-=0.25;updateUI();},250);
   function next(){
-    if(i>=list.length){stopAll('Test sequence finished.');return;}
-    var item=list[i++];setStatus(item.label+' — '+item.f+' Hz');
+    if(gen!==seqGen)return;
+    if(i>=list.length){remain=0;updateUI();stopAll('Test sequence finished.');return;}
+    var item=list[i++];setStatus(item.label+' \u2014 '+item.f+' Hz');
     osc=ctx.createOscillator();osc.type='sine';osc.frequency.value=item.f;
     osc.connect(makeGain(item.pan));osc.start();
-    playing=true;draw();
-    setTimeout(function(){if(osc){try{osc.stop();}catch(e){}}osc=null;if(gain){try{gain.disconnect();}catch(e){}gain=null;}playing=false;next();},item.ms||2000);
+    playing=true;paused=false;draw();updateUI();
+    var left=item.ms||2000;
+    (function step(){
+      seqTimeout=setTimeout(function(){
+        if(gen!==seqGen)return;
+        if(paused){step();return;}
+        left-=250;if(left>0){step();return;}
+        if(osc){try{osc.stop();}catch(e){}try{osc.disconnect();}catch(e){}}osc=null;
+        if(gain){try{gain.disconnect();}catch(e){}gain=null;}
+        if(panner){try{panner.disconnect();}catch(e){}panner=null;}
+        playing=false;next();
+      },250);
+    })();
   }
-  total=list.length*2;remain=total;next();
+  next();
 }
 // Wire controls if present
 document.addEventListener('DOMContentLoaded',function(){

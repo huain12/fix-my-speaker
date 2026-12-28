@@ -37,3 +37,7 @@ details{background:var(--card);border:1px solid var(--border);border-radius:14px
 summary{font-weight:700;cursor:pointer}
 .warn{border-left:4px solid #ffb020;padding:10px 14px;background:rgba(255,176,32,.08);border-radius:8px}
 @media(max-width:760px){.navlinks{display:none;width:100%;flex-direction:column;padding:10px 0}.navlinks.open{display:flex}.burger{display:block}.nav{flex-wrap:wrap}input[type=range]{width:140px}}
+.adslot{flex-direction:column;overflow:hidden;max-width:100%}
+.adslot iframe{max-width:100%}
+img,canvas,progress{max-width:100%}
+body{overflow-x:hidden}
