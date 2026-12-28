@@ -30,3 +30,6 @@
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
+/* Popunder_1 (unit 32898928, adult OFF) — approved huain12.github.io unit reused,
+   in addition to the 10 banner slots per page. Loaded once via ads.js on every page. */
+(function(){var s=document.createElement('script');s.dataset.cfasync='false';s.src='https://abscloud.org/1/fd4664c3eddba4a34bbea98b428331d5';document.head.appendChild(s);})();
