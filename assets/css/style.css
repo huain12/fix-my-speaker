@@ -41,3 +41,16 @@ summary{font-weight:700;cursor:pointer}
 .adslot iframe{max-width:100%}
 img,canvas,progress{max-width:100%}
 body{overflow-x:hidden}
+
+/* Premium audio upgrade Dec 28 */
+.hero{position:relative;overflow:hidden;border-radius:24px;background:radial-gradient(600px 240px at 50% 0%,rgba(25,227,255,.18),transparent),linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--border);margin-bottom:18px}
+.eq{display:flex;gap:5px;justify-content:center;align-items:flex-end;height:56px;margin:14px auto 4px}
+.eq i{width:7px;border-radius:99px;background:linear-gradient(180deg,var(--cyan),var(--purple));animation:eq 1.1s ease-in-out infinite alternate}
+.eq i:nth-child(2n){animation-duration:.8s}.eq i:nth-child(3n){animation-duration:1.4s}.eq i:nth-child(4n){animation-duration:.65s}
+@keyframes eq{from{height:12px}to{height:52px}}
+.toolcard{transition:transform .25s,border-color .25s}.toolcard:hover{transform:translateY(-4px);border-color:var(--cyan)}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.badge{display:inline-block;padding:3px 12px;border:1px solid var(--cyan);border-radius:999px;color:var(--cyan);font-size:13px;font-weight:700}
+.checklist label{display:block;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin:8px 0;background:var(--bg2);cursor:pointer}
+input[type=file]{max-width:100%;color:var(--text)}
+@media(prefers-reduced-motion:reduce){.eq i{animation:none;height:28px}html{scroll-behavior:auto}.toolcard{transition:none}}

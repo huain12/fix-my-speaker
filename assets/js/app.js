@@ -118,6 +118,34 @@ function sequence(list){
   }
   next();
 }
+
+var boostSrc=null,boostGain=null,boostComp=null;
+function startBoost(){
+  if(!ensureCtx())return;
+  var fileEl=$('audioFile'),boostEl=$('boost');
+  var boost=boostEl?parseFloat(boostEl.value)||1.5:1.5;
+  if(fileEl&&fileEl.files&&fileEl.files[0]){
+    if(boostSrc){try{boostSrc.pause();}catch(e){}}
+    boostSrc=new Audio(URL.createObjectURL(fileEl.files[0]));
+    var src=ctx.createMediaElementSource(boostSrc);
+    boostGain=ctx.createGain();boostGain.gain.value=boost;
+    boostComp=ctx.createDynamicsCompressor();
+    src.connect(boostGain);boostGain.connect(boostComp);boostComp.connect(analyser);
+    boostSrc.play();playing=true;paused=false;draw();
+    setStatus('Playing your file at '+boost.toFixed(1)+'x browser gain. This cannot raise your device system volume beyond its maximum.');
+    total=dur();remain=total;startTimer();updateUI();return;
+  }
+  startTone({frequency:440});
+  setStatus('Demo tone playing. Choose an audio file to hear browser gain boost on your own sound.');
+}
+document.addEventListener('input',function(e){
+  if(e.target.id==='boost'){var b=$('boostDisplay');if(b)b.textContent=parseFloat(e.target.value).toFixed(1)+'x';
+    if(boostGain&&ctx)boostGain.gain.linearRampToValueAtTime(parseFloat(e.target.value),ctx.currentTime+0.1);}
+  if(e.target.className&&String(e.target.className).indexOf('diag-check')>-1){
+    var boxes=document.querySelectorAll('.diag-check'),ok=0;boxes.forEach(function(x){if(x.checked)ok++;});
+    var r=$('diagResult');if(r)r.textContent=ok+' of '+boxes.length+' checks passed. '+(ok===boxes.length?'Your speaker passed every listening check.':ok>=4?'Most checks passed — try the cleaner or water eject tool, then test again.':'Several checks failed — clean the grille gently, remove any case, restart the device, and seek repair if it stays the same.');
+  }
+});
 // Wire controls if present
 document.addEventListener('DOMContentLoaded',function(){
   var tool=document.body.getAttribute('data-tool')||'cleaner';
@@ -132,6 +160,9 @@ document.addEventListener('DOMContentLoaded',function(){
       if(m==='alt')return sequence([{f:440,label:'Left',pan:-1},{f:440,label:'Right',pan:1},{f:440,label:'Left',pan:-1},{f:440,label:'Right',pan:1}]);
       return startTone({frequency:440,pan:0});}
     if(tool==='frequency-sweep'){var s=parseFloat(($('sweepStart')||{}).value)||100,e=parseFloat(($('sweepEnd')||{}).value)||1000;var desc=($('sweepMode')||{}).value==='desc';return startTone({frequency:desc?e:s,sweep:true,sweepEnd:desc?s:e});}
+    if(tool==='dust-removal')return sequence([{f:120,label:'Dust pulse low',ms:3000},{f:165,label:'Dust pulse',ms:3000},{f:220,label:'Dust pulse high',ms:3000},{f:165,label:'Dust pulse',ms:3000}]);
+    if(tool==='speaker-diagnostic')return sequence([{f:100,label:'Step 1 low tone',ms:2500},{f:440,label:'Step 2 mid tone',ms:2500},{f:1000,label:'Step 3 voice range',ms:2500},{f:4000,label:'Step 4 high tone',ms:2500},{f:440,label:'Step 5 left channel',pan:-1,ms:2500},{f:440,label:'Step 6 right channel',pan:1,ms:2500}]);
+    if(tool==='volume-booster')return startBoost();
     if(tool==='speaker-cleaner'||tool==='water-eject'){var pulse=$('pulseMode')&&$('pulseMode').checked;return startTone({pulse:!!pulse});}
     return startTone({});
   }
